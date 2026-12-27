@@ -29,9 +29,7 @@ python part_a_clean.py
 
 ### B-1. Engine trade-off and set operations
 
-For a nightly analytical job on 100 million rows, I would choose **DuckDB**. It is an analytical, columnar engine designed for vectorised and parallel scans, including queries whose working set can exceed RAM; pandas generally needs the working DataFrames in memory, while SQLite is an excellent embedded transactional store but is not the engine I would select for a large recurring OLAP workload. The committed timing script measures q07 and q08 on the small 2,388-subscriber dataset using a warm-up followed by the median of five runs. In this execution environment, the observed SQLite/pandas times were q07 **0.0124 s / 0.0062 s** and q08 **0.0399 s / 0.3379 s**. These measurements describe this small dataset only and should not be extrapolated to 100 million rows. DuckDB's q07/q08 timings are written by `part_b_reconcile.py` when the pinned DuckDB dependency is installed; no DuckDB time is fabricated in this README.
-
-For q05, `UNION ALL` returns **1,501** subscriber appearances because a subscriber present in both categories appears once on each side. `UNION` returns **1,261** distinct subscriber IDs, removing duplicates across the two sets. Use `UNION ALL` when preserving both category memberships or counting total category appearances; use `UNION` when the question is how many different subscribers appeared at least once.
+For a nightly analytical workload of 100 million rows, I would choose DuckDB because it is designed for analytical SQL workloads. In the final measured run, q07 took 0.011325 seconds in SQLite, 0.008549 seconds in pandas and 0.007788 seconds in DuckDB. q08 took 0.040680 seconds in SQLite, 0.412159 seconds in pandas and 0.014583 seconds in DuckDB. These measurements come from our small 2,388-subscriber dataset and cannot predict performance at 100 million rows; production-scale benchmarking is necessary. In q05, UNION ALL returned 1,501 rows whereas UNION returned 1,261. UNION removes duplicate rows, while UNION ALL preserves them. I would use UNION when unique results are required and UNION ALL when every matching record must be retained.
 
 ### B-2. What the five failed inserts prevent
 
@@ -144,7 +142,7 @@ The urgency-only 25-ticket queue contains **25 distinct subscribers** and has a 
 | Answer | Alternatives compared | Measured numbers and file | Choice | What it costs |
 |---|---|---|---|---|
 | A-2 | Global mean, global median, plan median | MAE INR 194.38, 187.15, 50.25; `outputs/imputation_experiment.csv` | Plan median | Requires plan-specific groups; sparse groups can be less stable. |
-| B-1 | SQLite, pandas, DuckDB | q07/q08 timings; `outputs/engine_comparison.csv` | DuckDB for a large analytical job | The committed timings are from a small dataset and cannot be extrapolated to 100 million rows. |
+| B-1 | SQLite, pandas, DuckDB; UNION vs UNION ALL | q07: 0.011325, 0.008549, 0.007788 seconds; q08: 0.040680, 0.412159, 0.014583 seconds; q05: 1,501 vs 1,261 rows; outputs/engine_comparison.csv and outputs/sql_q05_set_operations.csv | DuckDB for large analytical workloads | Small-dataset timings cannot predict 100-million-row performance; production benchmarking is needed. |
 | C-2 | 40 vs 160 tickets per study | Power 0.7400 vs 0.8915; Type I error 0.0685 vs 0.0555; `outputs/error_rates.csv` | 160 tickets when power matters | 120 more tickets per study (4× the sample). |
 | C-4 | IQR multipliers 1.0, 1.5, 3.0 and z-score 3 | 254, 160, 34 and 64 flags; `outputs/outliers.csv` | IQR 1.5 | It still sends 160 cases for manual review and misses some milder unusual cases. |
 | D-2 | Logistic regression vs trees/forests/boosting | LR CV AUC 0.878; entropy/Gini tree CV AUC 0.671/0.672 with 1.000 train accuracy; `outputs/model_comparison.csv` | Logistic regression | Less ability to represent nonlinear interactions. |
